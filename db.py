@@ -4,6 +4,7 @@ import logging
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 import pymysql
 import pymysql.cursors
@@ -36,6 +37,12 @@ CREATE TABLE IF NOT EXISTS appointment_reminders (
 """
 
 
+def _israel_utc_offset() -> str:
+    """Israel's current UTC offset as '+HH:MM' (+02:00 in winter, +03:00 in summer)."""
+    offset = datetime.now(ZoneInfo(config.TIMEZONE)).strftime("%z")
+    return f"{offset[:3]}:{offset[3:]}"
+
+
 def get_connection():
     """Get a new MySQL connection with Israel timezone."""
     conn = pymysql.connect(
@@ -47,7 +54,7 @@ def get_connection():
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
-        init_command="SET time_zone = '+03:00'",
+        init_command=f"SET time_zone = '{_israel_utc_offset()}'",
     )
     return conn
 
